@@ -5,7 +5,8 @@ const bcrypt = require('bcryptjs');
 const { Pool } = require('pg');
 
 async function main() {
-    const sqlPath = path.join(__dirname, '..', '..', 'database', 'seed', 'seed.sql');
+        const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const sqlPath = path.join(__dirname, '..', '..', 'database', 'seed', 'seed.sql');
   const sql = fs.readFileSync(sqlPath, 'utf-8');
   await pool.query(sql);
 
