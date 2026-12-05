@@ -1,0 +1,18 @@
+Backup written to /tmp/backup_test/clientsphere_20261205_204857.sql.gz
+CREATE DATABASE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+Restored from /tmp/backup_test/clientsphere_20261205_204857.sql.gz
+--- verifying restored row counts ---
+ companies 
+-----------
+         1
+(1 row)
+
+ users 
+-------
+     3
+(1 row)
+

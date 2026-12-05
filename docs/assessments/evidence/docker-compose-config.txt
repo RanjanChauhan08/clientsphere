@@ -1,0 +1,188 @@
+name: clientsphere
+services:
+  automation-worker:
+    command:
+      - node
+      - src/jobs/worker.js
+    environment:
+      DATABASE_URL: postgres://clientsphere:clientsphere_dev@postgres:5432/clientsphere
+      INTELLIGENCE_SERVICE_URL: http://intelligence-service:8000
+      JWT_ACCESS_SECRET: change_me_access_secret
+      JWT_ACCESS_TTL: 15m
+      JWT_REFRESH_SECRET: change_me_refresh_secret
+      JWT_REFRESH_TTL: 7d
+      NODE_ENV: production
+      PORT: "4000"
+      REDIS_URL: redis://redis:6379
+      WEBHOOK_SHARED_SECRET: change_me_webhook_secret
+    networks:
+      default: null
+    build:
+      context: /home/claude/clientsphere
+      dockerfile: backend/Dockerfile
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+        required: true
+      postgres:
+        condition: service_healthy
+        required: true
+      redis:
+        condition: service_healthy
+        required: true
+  backend:
+    environment:
+      DATABASE_URL: postgres://clientsphere:clientsphere_dev@postgres:5432/clientsphere
+      INTELLIGENCE_SERVICE_URL: http://intelligence-service:8000
+      JWT_ACCESS_SECRET: change_me_access_secret
+      JWT_ACCESS_TTL: 15m
+      JWT_REFRESH_SECRET: change_me_refresh_secret
+      JWT_REFRESH_TTL: 7d
+      NODE_ENV: production
+      PORT: "4000"
+      REDIS_URL: redis://redis:6379
+      WEBHOOK_SHARED_SECRET: change_me_webhook_secret
+    networks:
+      default: null
+    build:
+      context: /home/claude/clientsphere
+      dockerfile: backend/Dockerfile
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+        required: true
+      postgres:
+        condition: service_healthy
+        required: true
+      redis:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - require('http').get('http://localhost:4000/healthz', r=>process.exit(r.statusCode===200?0:1))
+      timeout: 5s
+      interval: 10s
+      retries: 5
+    ports:
+      - mode: ingress
+        target: 4000
+        published: "4000"
+        protocol: tcp
+  frontend:
+    networks:
+      default: null
+    build:
+      context: /home/claude/clientsphere
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:4000/api/v1
+    depends_on:
+      backend:
+        condition: service_started
+        required: true
+    ports:
+      - mode: ingress
+        target: 3000
+        published: "3000"
+        protocol: tcp
+  intelligence-service:
+    environment:
+      DATABASE_URL: postgres://clientsphere:clientsphere_dev@postgres:5432/clientsphere
+    networks:
+      default: null
+    build:
+      context: /home/claude/clientsphere/intelligence-service
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')
+      timeout: 5s
+      interval: 10s
+      retries: 5
+    ports:
+      - mode: ingress
+        target: 8000
+        published: "8000"
+        protocol: tcp
+  migrate:
+    command:
+      - node
+      - src/scripts/migrate.js
+    environment:
+      DATABASE_URL: postgres://clientsphere:clientsphere_dev@postgres:5432/clientsphere
+      INTELLIGENCE_SERVICE_URL: http://intelligence-service:8000
+      JWT_ACCESS_SECRET: change_me_access_secret
+      JWT_ACCESS_TTL: 15m
+      JWT_REFRESH_SECRET: change_me_refresh_secret
+      JWT_REFRESH_TTL: 7d
+      NODE_ENV: production
+      PORT: "4000"
+      REDIS_URL: redis://redis:6379
+      WEBHOOK_SHARED_SECRET: change_me_webhook_secret
+    networks:
+      default: null
+    build:
+      context: /home/claude/clientsphere
+      dockerfile: backend/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: true
+  postgres:
+    environment:
+      POSTGRES_DB: clientsphere
+      POSTGRES_PASSWORD: clientsphere_dev
+      POSTGRES_USER: clientsphere
+    image: postgres:16-alpine
+    networks:
+      default: null
+    volumes:
+      - type: volume
+        source: pgdata
+        target: /var/lib/postgresql/data
+        volume: {}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U clientsphere
+      timeout: 5s
+      interval: 5s
+      retries: 10
+    ports:
+      - mode: ingress
+        target: 5432
+        published: "5432"
+        protocol: tcp
+  redis:
+    image: redis:7-alpine
+    networks:
+      default: null
+    healthcheck:
+      test:
+        - CMD
+        - redis-cli
+        - ping
+      timeout: 5s
+      interval: 5s
+      retries: 10
+    ports:
+      - mode: ingress
+        target: 6379
+        published: "6379"
+        protocol: tcp
+networks:
+  default:
+    name: clientsphere_default
+volumes:
+  pgdata:
+    name: clientsphere_pgdata

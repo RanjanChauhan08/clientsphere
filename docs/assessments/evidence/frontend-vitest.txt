@@ -1,0 +1,11 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v2.1.9 /home/claude/clientsphere/frontend
+
+ ✓ tests/api.test.ts (3 tests) 6ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  20:43:48
+   Duration  786ms (transform 74ms, setup 65ms, collect 36ms, tests 6ms, environment 286ms, prepare 53ms)
+

@@ -1,0 +1,32 @@
+  ▲ Next.js 14.2.35
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/11) ...
+   Generating static pages (2/11) 
+   Generating static pages (5/11) 
+   Generating static pages (8/11) 
+ ✓ Generating static pages (11/11)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                              Size     First Load JS
+┌ ○ /                                    1.79 kB        97.8 kB
+├ ○ /_not-found                          873 B          88.1 kB
+├ ○ /activities                          1.76 kB        99.7 kB
+├ ○ /companies                           1.77 kB        99.7 kB
+├ ○ /contacts                            1.78 kB        99.7 kB
+├ ○ /import                              1.9 kB         99.8 kB
+├ ○ /leads                               1.98 kB        99.9 kB
+├ ○ /login                               1.66 kB        88.9 kB
+└ ○ /opportunities                       1.83 kB        99.8 kB
++ First Load JS shared by all            87.3 kB
+  ├ chunks/117-2138238ef8182c27.js       31.7 kB
+  ├ chunks/fd9d1056-656b2c1478ecc468.js  53.6 kB
+  └ other shared chunks (total)          1.89 kB
+
+
+○  (Static)  prerendered as static content
+

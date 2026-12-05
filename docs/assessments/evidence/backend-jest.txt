@@ -1,0 +1,19 @@
+
+> clientsphere-backend@1.0.0 test
+> jest --runInBand --forceExit
+
+PASS tests/12_test_strategy.test.js
+PASS tests/01_02_crm_core_api.test.js
+PASS tests/15_incident_repro.test.js
+PASS tests/03_relational_model.test.js
+PASS tests/04_access_control.test.js
+PASS tests/08_webhooks_integrations.test.js
+PASS tests/07_automation_engine.test.js
+PASS tests/05_06_imports_scoring_integration.test.js
+
+Test Suites: 8 passed, 8 total
+Tests:       26 passed, 26 total
+Snapshots:   0 total
+Time:        3.918 s, estimated 4 s
+Ran all test suites.
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

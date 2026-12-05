@@ -1,0 +1,182 @@
+openapi: 3.0.3
+info:
+  title: ClientSphere CRM API
+  version: "1.0.0"
+  description: >
+    Core business API (Express). All endpoints are versioned under /api/v1.
+    Errors use a consistent envelope: { "error": { "code", "message", "requestId", "details?" } }.
+servers:
+  - url: http://localhost:4000/api/v1
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            requestId: { type: string }
+            details: { type: object, nullable: true }
+    Pagination:
+      type: object
+      properties:
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer }
+    Lead:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        first_name: { type: string }
+        last_name: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        company_name: { type: string, nullable: true }
+        status: { type: string, enum: [new, working, qualified, disqualified, converted] }
+        score: { type: number }
+        score_factors: { type: object }
+    Contact:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        first_name: { type: string }
+        last_name: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+    Company:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        domain: { type: string, nullable: true }
+    Opportunity:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        amount: { type: number }
+        status: { type: string, enum: [open, won, lost] }
+        stage_id: { type: string, format: uuid }
+  parameters:
+    page: { name: page, in: query, schema: { type: integer, default: 1 } }
+    pageSize: { name: pageSize, in: query, schema: { type: integer, default: 20 } }
+security:
+  - bearerAuth: []
+paths:
+  /auth/login:
+    post:
+      summary: Log in with email/password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { email: { type: string }, password: { type: string } }, required: [email, password] }
+      responses:
+        "200": { description: OK }
+        "401": { description: Invalid credentials, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /auth/refresh:
+    post:
+      summary: Rotate a refresh token for a new access token
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { refreshToken: { type: string } } } } }
+      responses:
+        "200": { description: OK }
+        "401": { description: Invalid/expired/revoked refresh token }
+  /leads:
+    get:
+      summary: List leads (paginated, visibility-scoped by role)
+      parameters: [{ $ref: "#/components/parameters/page" }, { $ref: "#/components/parameters/pageSize" }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { data: { type: array, items: { $ref: "#/components/schemas/Lead" } }, pagination: { $ref: "#/components/schemas/Pagination" } }
+    post:
+      summary: Create a lead (rejected with 409 if a duplicate dedupe key exists)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { firstName: { type: string }, email: { type: string } }, required: [firstName] } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Lead" } } } }
+        "409": { description: Duplicate lead, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /leads/{id}/convert:
+    post:
+      summary: Convert a qualified lead into a Contact (+ Company)
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { "201": { description: Created } }
+  /leads/{id}/score:
+    post:
+      summary: Recompute a lead's score via the intelligence service
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: OK }
+        "502": { description: Intelligence service unreachable }
+  /contacts:
+    get:
+      summary: List contacts
+      responses: { "200": { description: OK } }
+    post:
+      summary: Create a contact (optionally linked to one or more companies)
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Contact" } } } } }
+  /companies:
+    get: { summary: List companies, responses: { "200": { description: OK } } }
+    post:
+      summary: Create a company
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Company" } } } } }
+  /pipelines:
+    get: { summary: List pipelines with stages, responses: { "200": { description: OK } } }
+    post: { summary: Create a pipeline with stages, responses: { "201": { description: Created } } }
+  /opportunities:
+    get: { summary: List opportunities, responses: { "200": { description: OK } } }
+    post:
+      summary: Create an opportunity
+      responses: { "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Opportunity" } } } } }
+  /opportunities/{id}/transition:
+    post:
+      summary: Move an opportunity to a new stage in its pipeline
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200": { description: OK }
+        "400": { description: Stage does not belong to this pipeline }
+        "409": { description: Opportunity already closed }
+  /activities:
+    get: { summary: List activities (filter by relatedType/relatedId for a timeline), responses: { "200": { description: OK } } }
+    post: { summary: Log a call/email/meeting/note/task, responses: { "201": { description: Created } } }
+  /activities/{id}/complete:
+    post: { summary: Mark a task activity complete, parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }], responses: { "200": { description: OK } } }
+  /imports/leads:
+    post:
+      summary: Upload a CSV of leads (normalized, scored, and dedupe-checked via the intelligence service)
+      requestBody:
+        required: true
+        content: { multipart/form-data: { schema: { type: object, properties: { file: { type: string, format: binary } } } } }
+      responses: { "201": { description: Import completed with a per-row report } }
+  /automation/rules:
+    get: { summary: List automation rules, responses: { "200": { description: OK } } }
+    post: { summary: Create an automation rule (trigger/conditions/actions), responses: { "201": { description: Created } } }
+  /automation/executions:
+    get: { summary: List automation execution history (for auditing retries/failures), responses: { "200": { description: OK } } }
+  /automation/executions/{id}/retry:
+    post: { summary: Re-enqueue a failed automation execution, parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }], responses: { "202": { description: Re-queued } } }
+  /webhooks/lead-capture:
+    post:
+      summary: External lead-capture webhook (HMAC-signed, idempotent on externalId)
+      security: []
+      responses: { "202": { description: Accepted }, "401": { description: Bad signature } }
+  /webhooks/telephony:
+    post:
+      summary: Mock telephony provider webhook (logs a call Activity)
+      security: []
+      responses: { "202": { description: Accepted } }

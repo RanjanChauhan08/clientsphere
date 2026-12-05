@@ -1,0 +1,111 @@
+{
+  "info": {
+    "name": "ClientSphere CRM API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "accessToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const data = pm.response.json();",
+            "pm.collectionVariables.set('accessToken', data.accessToken);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": { "mode": "raw", "raw": "{\"email\":\"manager@acmedemo.test\",\"password\":\"Passw0rd!\"}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Leads",
+      "item": [
+        {
+          "name": "List leads",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/leads?page=1&pageSize=20" }
+        },
+        {
+          "name": "Create lead",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/leads",
+            "body": { "mode": "raw", "raw": "{\"firstName\":\"Postman\",\"email\":\"postman@example.test\",\"source\":\"referral\"}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contacts",
+      "item": [
+        { "name": "List contacts", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/contacts" } },
+        {
+          "name": "Create contact",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/contacts",
+            "body": { "mode": "raw", "raw": "{\"firstName\":\"Ana\",\"email\":\"ana@example.test\"}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Companies",
+      "item": [
+        { "name": "List companies", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/companies" } }
+      ]
+    },
+    {
+      "name": "Pipelines & Opportunities",
+      "item": [
+        { "name": "List pipelines", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/pipelines" } },
+        { "name": "List opportunities", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/opportunities" } }
+      ]
+    },
+    {
+      "name": "Imports",
+      "item": [
+        {
+          "name": "Upload leads CSV",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/imports/leads",
+            "body": { "mode": "formdata", "formdata": [{ "key": "file", "type": "file", "src": "" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Automation",
+      "item": [
+        { "name": "List rules", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/automation/rules" } },
+        { "name": "List executions", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/automation/executions" } }
+      ]
+    },
+    {
+      "name": "Webhooks",
+      "item": [
+        {
+          "name": "Lead capture (external)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "x-clientsphere-signature", "value": "<hmac-sha256 of raw body with WEBHOOK_SHARED_SECRET>" }],
+            "url": "{{baseUrl}}/webhooks/lead-capture",
+            "body": { "mode": "raw", "raw": "{\"externalId\":\"evt_1\",\"orgId\":\"<org-uuid>\",\"firstName\":\"Lee\",\"email\":\"lee@example.test\"}" }
+          }
+        }
+      ]
+    }
+  ]
+}
