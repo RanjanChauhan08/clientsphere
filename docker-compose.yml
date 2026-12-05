@@ -1,0 +1,79 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: clientsphere
+      POSTGRES_PASSWORD: clientsphere_dev
+      POSTGRES_DB: clientsphere
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clientsphere"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    command: ["node", "src/scripts/migrate.js"]
+    env_file: [.env]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    ports: ["4000:4000"]
+    env_file: [.env]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:4000/healthz', r=>process.exit(r.statusCode===200?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  automation-worker:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    command: ["node", "src/jobs/worker.js"]
+    env_file: [.env]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  intelligence-service:
+    build: { context: ./intelligence-service }
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgres://clientsphere:clientsphere_dev@postgres:5432/clientsphere
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:4000/api/v1
+    ports: ["3000:3000"]
+    depends_on: [backend]
+
+volumes:
+  pgdata:
