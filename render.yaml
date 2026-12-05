@@ -1,7 +1,7 @@
 ## Render Blueprint for ClientSphere.
-## Deploy: Render dashboard → New → Blueprint → pick this repo → Apply.
+## Deploy: Render dashboard -> New -> Blueprint -> pick this repo -> Apply.
 ## Render reads this file automatically because it's named render.yaml at the repo root.
-## NOTE: Render's managed Redis offering/field names change over time — if the
+## NOTE: Render's managed Redis offering/field names change over time -- if the
 ## `redis:` block below is rejected by Render when you apply this blueprint,
 ## just create a Redis/Key-Value instance manually in the dashboard instead
 ## (see the chat instructions) and paste its connection string into
@@ -82,8 +82,6 @@ services:
     dockerfilePath: ./frontend/Dockerfile
     dockerContext: .
     plan: free
-    dockerBuildArgs:
-      NEXT_PUBLIC_API_BASE_URL: https://clientsphere-backend.onrender.com/api/v1
     envVars:
       - key: NEXT_PUBLIC_API_BASE_URL
         value: https://clientsphere-backend.onrender.com/api/v1
