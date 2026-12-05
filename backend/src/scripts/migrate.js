@@ -5,7 +5,10 @@ const { Pool } = require('pg');
 
 async function main() {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-    const dir = path.join(__dirname, '..', '..', 'database', 'migrations');
+    const dir = [
+      path.join(__dirname, '..', '..', 'database', 'migrations'), // Docker image: /app/database
+      path.join(__dirname, '..', '..', '..', 'database', 'migrations'), // repo checkout: <root>/database
+    ].find((d) => fs.existsSync(d));
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
   await pool.query(`CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ DEFAULT now())`);
   for (const file of files) {
