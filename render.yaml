@@ -26,6 +26,9 @@ services:
     dockerContext: .
     plan: free
     healthCheckPath: /healthz
+    # preDeployCommand isn't available on the free plan, so the (idempotent,
+    # tracked in schema_migrations) migration runs as part of the start command instead.
+    dockerCommand: sh -c "node src/scripts/migrate.js && node src/server.js"
     envVars:
       - key: NODE_ENV
         value: production
@@ -47,8 +50,6 @@ services:
         value: 7d
       - key: INTELLIGENCE_SERVICE_URL
         fromService: { name: clientsphere-intelligence, type: web, property: hostport }
-    # Runs the schema migration before every deploy's new instance starts serving traffic.
-    preDeployCommand: node src/scripts/migrate.js
 
   - type: worker
     name: clientsphere-automation-worker
