@@ -1,0 +1,89 @@
+## Render Blueprint for ClientSphere.
+## Deploy: Render dashboard → New → Blueprint → pick this repo → Apply.
+## Render reads this file automatically because it's named render.yaml at the repo root.
+## NOTE: Render's managed Redis offering/field names change over time — if the
+## `redis:` block below is rejected by Render when you apply this blueprint,
+## just create a Redis/Key-Value instance manually in the dashboard instead
+## (see the chat instructions) and paste its connection string into
+## REDIS_URL on the two services below that need it.
+
+databases:
+  - name: clientsphere-db
+    databaseName: clientsphere
+    user: clientsphere
+    plan: free
+
+services:
+  - type: redis
+    name: clientsphere-redis
+    plan: free
+    ipAllowList: []
+
+  - type: web
+    name: clientsphere-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: DATABASE_URL
+        fromDatabase: { name: clientsphere-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { name: clientsphere-redis, type: redis, property: connectionString }
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: WEBHOOK_SHARED_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_TTL
+        value: 15m
+      - key: JWT_REFRESH_TTL
+        value: 7d
+      - key: INTELLIGENCE_SERVICE_URL
+        fromService: { name: clientsphere-intelligence, type: web, property: hostport }
+    # Runs the schema migration before every deploy's new instance starts serving traffic.
+    preDeployCommand: node src/scripts/migrate.js
+
+  - type: worker
+    name: clientsphere-automation-worker
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    dockerCommand: node src/jobs/worker.js
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase: { name: clientsphere-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { name: clientsphere-redis, type: redis, property: connectionString }
+
+  - type: web
+    name: clientsphere-intelligence
+    runtime: docker
+    dockerfilePath: ./intelligence-service/Dockerfile
+    dockerContext: ./intelligence-service
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: clientsphere-db, property: connectionString }
+
+  - type: web
+    name: clientsphere-frontend
+    runtime: docker
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: .
+    plan: free
+    dockerBuildArgs:
+      NEXT_PUBLIC_API_BASE_URL: https://clientsphere-backend.onrender.com/api/v1
+    envVars:
+      - key: NEXT_PUBLIC_API_BASE_URL
+        value: https://clientsphere-backend.onrender.com/api/v1
