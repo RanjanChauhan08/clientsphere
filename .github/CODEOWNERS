@@ -1,0 +1,5 @@
+/database/      @clientsphere/database-owners
+/backend/       @clientsphere/backend-owners
+/intelligence-service/ @clientsphere/intelligence-owners
+/frontend/      @clientsphere/frontend-owners
+/.github/       @clientsphere/platform-owners
