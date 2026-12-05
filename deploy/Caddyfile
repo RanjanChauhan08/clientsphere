@@ -1,0 +1,12 @@
+# Replace the two placeholder domains with your real domain(s), then run
+# Caddy as the `caddy` service in deploy/docker-compose.prod.yml. Caddy
+# automatically obtains and renews a Let's Encrypt HTTPS certificate for
+# any real, DNS-resolvable domain you put here — no manual certbot step.
+
+app.yourdomain.example {
+    reverse_proxy frontend:3000
+}
+
+api.yourdomain.example {
+    reverse_proxy backend:4000
+}

@@ -1,0 +1,17 @@
+# Production overlay: `docker compose -f ../docker-compose.yml -f docker-compose.prod.yml up -d --build`
+# - Removes the dev-only published Postgres port (DB stays private to the compose network).
+# - Adds Caddy as the public HTTPS entrypoint.
+services:
+  postgres:
+    ports: []  # overrides the base file's "5432:5432" dev convenience mapping
+
+  caddy:
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [frontend, backend]
+
+volumes:
+  caddy_data:
